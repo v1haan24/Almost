@@ -1,0 +1,355 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>ALMOST — Every word brings you closer.</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%2310222c'/%3E%3Ccircle cx='24' cy='32' r='8' fill='%23ff6a45'/%3E%3Ccircle cx='40' cy='32' r='8' fill='%237db8f4'/%3E%3C/svg%3E">
+<meta name="description" content="ALMOST is a daily word game. Guess the secret word and follow the heat. Every word brings you closer.">
+<meta name="theme-color" content="#edf1f2">
+<link rel="preload" href="assets/fonts/bricolage-grotesque-latin.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="preload" href="assets/fonts/hanken-grotesk-latin.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="style.css">
+<script>
+(function () {
+  var t;
+  try { t = localStorage.getItem('wc:theme'); } catch (e) { }
+  if (t !== 'dark' && t !== 'light') {
+    t = window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light';
+  }
+  document.documentElement.dataset.theme = t;
+})();
+</script>
+</head>
+<body>
+<a class="skip-link" href="#game">Skip to the game</a>
+
+<main class="shell">
+  <header class="masthead">
+    <div class="masthead-top">
+      <h1 class="wordmark" aria-label="ALMOST"><span class="wordmark-warm">ALM</span><span class="wordmark-cool">OST</span></h1>
+      <div class="masthead-actions">
+      <button id="stats-open" class="theme-toggle" type="button" aria-haspopup="dialog">Stats</button>
+      <button id="theme-toggle" class="theme-toggle" type="button" aria-label="Switch to dark theme">
+        <svg class="icon icon-moon" viewBox="0 0 24 24" aria-hidden="true"><path d="M20 14.5A8.5 8.5 0 0 1 9.5 4 8.5 8.5 0 1 0 20 14.5Z"/></svg>
+        <svg class="icon icon-sun" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="4"/><path d="M12 2v2.5M12 19.5V22M4.9 4.9l1.8 1.8M17.3 17.3l1.8 1.8M2 12h2.5M19.5 12H22M4.9 19.1l1.8-1.8M17.3 6.7l1.8-1.8"/></svg>
+        <span id="theme-label">Dark</span>
+      </button>
+      </div>
+    </div>
+    <p class="tagline">Every word brings you closer. Guess the secret word and follow the heat.</p>
+
+    <div class="help">
+    <details class="how-to">
+      <summary>
+        <span>How to play</span>
+        <svg class="how-to-mark" viewBox="0 0 16 16" aria-hidden="true"><path d="M3 8h10M8 3v10"/></svg>
+      </summary>
+      <div class="how-to-body">
+        <ol class="how-to-list">
+          <li><strong>Guess the secret word.</strong> Type any word from the list and press Enter. There is no guess limit.</li>
+          <li><strong>Read the rank.</strong> #1 is the closest word in meaning to the secret. The smaller the rank, the closer your guess.</li>
+          <li><strong>Follow the heat.</strong> Warmer means your latest guess moved closer than the one before it. Cooler means it moved farther.</li>
+          <li><strong>Stuck?</strong> Hint logs a word about twice as close as your best guess so far.</li>
+        </ol>
+        <ul class="how-to-zones" aria-label="Heat zones by rank">
+          <li data-zone="very-hot"><i aria-hidden="true"></i>Very hot: top 100</li>
+          <li data-zone="hot"><i aria-hidden="true"></i>Hot: #101–1,000</li>
+          <li data-zone="warm"><i aria-hidden="true"></i>Warm: #1,001–10,000</li>
+          <li data-zone="cold"><i aria-hidden="true"></i>Cold: above #10,000</li>
+        </ul>
+      </div>
+    </details>
+    <details class="how-to" id="how-works">
+      <summary>
+        <span>How it works</span>
+        <svg class="how-to-mark" viewBox="0 0 16 16" aria-hidden="true"><path d="M3 8h10M8 3v10"/></svg>
+      </summary>
+      <div class="how-to-body">
+        <h2 class="ft-name">fastText</h2>
+        <p class="ft-lead">The word sense behind ALMOST. It was built by Facebook’s AI researchers and learned from billions of words of Wikipedia and news.</p>
+        <p class="ft-copy">Words used in similar sentences end up close together. To do that, every word becomes a list of numbers, 100 of them here. Your rank says how near your word’s numbers are to the secret’s.</p>
+        <p class="ft-try">These stripes are real. Pick a word and compare it with “ocean”.</p>
+        <div class="ft-row"><span>ocean</span><div class="ft-code" id="ft-base" aria-hidden="true"></div></div>
+        <div class="ft-row"><span id="ft-word">beach</span><div class="ft-code" id="ft-other" aria-hidden="true"></div></div>
+        <div class="ft-picks" role="group" aria-label="Word to compare">
+          <button type="button" class="button button-quiet" data-ft="beach" aria-pressed="true">beach</button>
+          <button type="button" class="button button-quiet" data-ft="ship" aria-pressed="false">ship</button>
+          <button type="button" class="button button-quiet" data-ft="guitar" aria-pressed="false">guitar</button>
+        </div>
+        <p class="ft-result" id="ft-result" role="status">The comparison appears once the words have loaded.</p>
+        <p class="ft-credit">Word vectors: fastText (Mikolov et al., 2018), CC BY-SA. Your guesses stay on this device.</p>
+      </div>
+    </details>
+    </div>
+  </header>
+
+  <section id="boot" class="boot" aria-labelledby="boot-title">
+    <h2 id="boot-title">Warming up the word list</h2>
+    <p class="boot-copy">Fetching 100,000 word vectors. This happens once per visit.</p>
+    <div id="boot-progress" class="boot-progress">
+      <div id="boot-bar-wrap" class="boot-track" role="progressbar" aria-labelledby="boot-title" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0"><i id="boot-bar"></i></div>
+      <div class="boot-meta"><span id="boot-percent">0%</span><span>about 10 MB</span></div>
+    </div>
+    <div id="boot-error" class="boot-error" role="alert" hidden>
+      <p id="boot-error-msg">Could not load the word files. Check your connection and make sure the data folder is reachable.</p>
+      <button id="retry" class="button button-primary" type="button">Retry loading</button>
+    </div>
+  </section>
+
+  <div id="game" hidden tabindex="-1">
+    <section class="mode-bar" aria-label="Game mode">
+      <p class="mode-name"><span class="mode-dot" aria-hidden="true"></span><span id="mode"></span></p>
+      <div class="mode-switch" role="group" aria-label="Choose game mode">
+        <button id="daily" type="button" aria-pressed="false" aria-label="Daily word"><span class="seg-full" aria-hidden="true">Daily word</span><span class="seg-short" aria-hidden="true">Daily</span></button>
+        <button id="random" type="button" aria-pressed="false" aria-label="Random word"><span class="seg-full" aria-hidden="true">Random word</span><span class="seg-short" aria-hidden="true">Random</span></button>
+        <button id="challenge" type="button" aria-pressed="false" aria-label="Friend’s challenge"><span class="seg-full" aria-hidden="true">Friend’s challenge</span><span class="seg-short" aria-hidden="true">Challenge</span></button>
+      </div>
+    </section>
+
+    <div id="challenge-strip" class="challenge-strip" hidden>
+      <p><span class="strip-tag">Challenge</span><span>You’re playing a friend’s secret word. Progress is saved to this link.</span></p>
+      <button id="new-challenge" class="text-button" type="button">Create your own challenge</button>
+    </div>
+
+    <div id="play-view">
+    <section id="play" class="play" tabindex="-1" aria-label="Play">
+      <article class="reading" id="reading" data-zone="none">
+        <div class="reading-top">
+          <p class="reading-label" id="reading-label">Latest reading</p>
+          <div class="trend" id="trend" data-trend="none" aria-hidden="true" hidden>
+            <span class="trend-icon">
+              <svg class="t-warmer" viewBox="0 0 20 20"><path d="M5 15 15 5M7 5h8v8"/></svg>
+              <svg class="t-cooler" viewBox="0 0 20 20"><path d="M5 5l10 10M15 7v8H7"/></svg>
+              <svg class="t-same" viewBox="0 0 20 20"><path d="M4 10h12M11 5l5 5-5 5"/></svg>
+              <svg class="t-first" viewBox="0 0 20 20"><path d="M4 10h12"/></svg>
+              <svg class="t-solved" viewBox="0 0 20 20"><path d="M4 10.5l4 4 8-9"/></svg>
+            </span>
+            <span class="trend-copy">
+              <strong id="trend-title"></strong>
+              <span id="trend-detail"></span>
+            </span>
+          </div>
+        </div>
+
+        <div class="reading-result">
+          <p class="reading-word is-empty" id="latest-word">No guesses yet</p>
+          <p class="reading-meta" id="latest-meta">Start with any word you like. Your first reading appears here.</p>
+        </div>
+
+        <div class="gauge">
+          <div id="thermo" class="gauge-track is-empty" role="meter" aria-label="Heat of your latest guess" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0" aria-valuetext="No guesses yet" title="Heat of your latest guess"><i></i></div>
+          <ol class="gauge-scale" aria-hidden="true">
+            <li data-zone="cold">Cold</li>
+            <li data-zone="warm">Warm</li>
+            <li data-zone="hot">Hot</li>
+            <li data-zone="very-hot">Very hot</li>
+          </ol>
+        </div>
+      </article>
+
+      <form id="form" class="guess-form" novalidate>
+        <label class="sr-only" for="guess">Your guess</label>
+        <div class="field-group">
+          <input id="guess" name="guess" type="text" placeholder="Type a word…" autocomplete="off" autocapitalize="none" spellcheck="false" enterkeyhint="go" aria-describedby="status" disabled>
+          <button id="go" class="button button-primary" type="submit" disabled>Guess</button>
+        </div>
+      </form>
+      <p id="status" class="status" role="status" aria-live="polite" data-tone="info">Loading words…</p>
+    <div class="controls">
+      <div class="controls-group">
+        <button id="hint" class="button button-quiet" type="button" disabled>Hint</button>
+        <button id="giveup" class="button button-quiet" type="button" disabled>Give up</button>
+      </div>
+      <div class="controls-group">
+        <button id="copy-result" class="button button-quiet" type="button" disabled>Copy result</button>
+        <button id="share" class="button button-quiet" type="button" disabled>Share</button>
+      </div>
+    </div>
+    </section>
+
+    <section id="reveal" class="reveal" data-result="gaveup" hidden aria-labelledby="reveal-outcome">
+      <h2 class="reveal-outcome" id="reveal-outcome"></h2>
+      <p class="reveal-detail" id="reveal-detail"></p>
+      <h3 class="closest-title" id="closest-title">20 closest words</h3>
+      <ol id="top" class="closest" aria-labelledby="closest-title"></ol>
+    </section>
+
+    <div class="field">
+      <section class="ledger" aria-labelledby="ledger-title">
+        <div class="section-head">
+          <h2 id="ledger-title">Guess log</h2>
+          <span id="guess-count" class="count">0 guesses</span>
+        </div>
+        <p id="history-empty" class="empty-note">Nothing logged yet. Every word you try lands here, closest first.</p>
+        <ol id="list" class="history" aria-label="Guesses, closest first"></ol>
+      </section>
+
+      <section class="map-panel" aria-labelledby="map-title">
+        <div class="section-head">
+          <h2 id="map-title">Field map</h2>
+        </div>
+        <div class="map-frame">
+          <svg id="map" viewBox="-124 -124 248 248" role="img" aria-label="Guess map: closer to the centre means closer to the secret"></svg>
+        </div>
+        <p class="map-note">Closer to the centre means closer to the word.</p>
+      </section>
+    </div>
+
+    </div>
+
+    <section id="challenge-view" class="lobby" aria-labelledby="lobby-title" hidden>
+      <header class="lobby-head">
+        <p class="kicker">Friend’s challenge</p>
+        <h2 id="lobby-title">Send a word. See if they can find it.</h2>
+        <p class="lobby-copy">Pick any word as your secret, copy the link, and send it over. Whoever opens it plays your word instead of today’s.</p>
+      </header>
+      <div class="lobby-options">
+        <form id="make" class="lobby-form" novalidate>
+          <p class="form-index"><span>01</span> Create</p>
+          <h3 class="lobby-form-title">Create a challenge</h3>
+          <label class="field-label" for="secret">Secret word</label>
+          <div class="field-group field-group-sm">
+            <input id="secret" name="secret" type="text" placeholder="Your secret word" autocomplete="off" autocapitalize="none" spellcheck="false" enterkeyhint="done" aria-describedby="make-note">
+            <button class="button button-primary" type="submit">Copy link</button>
+          </div>
+          <div id="make-fallback" class="link-fallback" hidden>
+            <label class="field-label" for="make-link">Your challenge link</label>
+            <input id="make-link" type="text" readonly>
+          </div>
+          <p id="make-note" class="form-note" role="status" aria-live="polite"></p>
+        </form>
+        <form id="open-challenge" class="lobby-form" novalidate>
+          <p class="form-index"><span>02</span> Open</p>
+          <h3 class="lobby-form-title">Open a challenge</h3>
+          <label class="field-label" for="open-link">Challenge link or code</label>
+          <div class="field-group field-group-sm">
+            <input id="open-link" name="open-link" type="text" placeholder="Paste link or code" autocomplete="off" autocapitalize="none" spellcheck="false" enterkeyhint="go" aria-describedby="open-note">
+            <button class="button button-primary" type="submit">Play</button>
+          </div>
+          <p id="open-note" class="form-note" role="status" aria-live="polite"></p>
+        </form>
+      </div>
+      <p id="lobby-back-row" class="lobby-back" hidden><button id="lobby-back" class="text-button" type="button">Back to the challenge you were playing</button></p>
+    </section>
+  </div>
+</main>
+
+<template id="guess-template">
+  <li class="guess">
+    <div class="guess-main">
+      <div class="guess-line">
+        <span class="guess-word"></span>
+        <span class="guess-flags"></span>
+      </div>
+      <div class="guess-meter" aria-hidden="true"><i></i></div>
+    </div>
+    <div class="guess-read">
+      <span class="zone-chip guess-zone"></span>
+      <span class="guess-rank"></span>
+    </div>
+  </li>
+</template>
+
+<dialog id="share-sheet" class="share-sheet" aria-labelledby="share-title" aria-describedby="share-copy">
+  <div class="share-panel">
+    <div class="share-head">
+      <h2 class="share-title" id="share-title">Share your result</h2>
+      <button id="share-close" class="share-close" type="button" aria-label="Close share dialog">
+        <svg viewBox="0 0 20 20" aria-hidden="true"><path d="M5 5l10 10M15 5L5 15"/></svg>
+      </button>
+    </div>
+
+    <p class="share-copy" id="share-copy">I just played ALMOST. Can you beat my result?</p>
+
+    <div class="share-slip">
+      <p class="share-slip-title" id="share-slip-title"></p>
+      <pre class="share-result" id="share-result"></pre>
+      <p class="share-slip-meta" id="share-slip-meta"></p>
+    </div>
+
+    <div class="share-field">
+      <label class="sr-only" for="share-url">Game link</label>
+      <input id="share-url" type="text" readonly>
+      <button id="share-copy-link" class="button button-quiet" type="button">Copy link</button>
+    </div>
+
+    <textarea id="share-manual" class="share-manual" rows="4" readonly hidden aria-label="Text to copy"></textarea>
+
+    <ul class="share-targets" aria-label="Send to">
+      <li>
+        <button class="share-target" type="button" data-target="whatsapp">
+          <span class="share-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M17.472 14.382c-.297-.149-1.758-.867-2.03-.967-.273-.099-.471-.148-.67.15-.197.297-.767.966-.94 1.164-.173.199-.347.223-.644.075-.297-.15-1.255-.463-2.39-1.475-.883-.788-1.48-1.761-1.653-2.059-.173-.297-.018-.458.13-.606.134-.133.298-.347.446-.52.149-.174.198-.298.298-.497.099-.198.05-.371-.025-.52-.075-.149-.669-1.612-.916-2.207-.242-.579-.487-.5-.669-.51-.173-.008-.371-.01-.57-.01-.198 0-.52.074-.792.372-.272.297-1.04 1.016-1.04 2.479 0 1.462 1.065 2.875 1.213 3.074.149.198 2.096 3.2 5.077 4.487.709.306 1.262.489 1.694.625.712.227 1.36.195 1.871.118.571-.085 1.758-.719 2.006-1.413.248-.694.248-1.289.173-1.413-.074-.124-.272-.198-.57-.347m-5.421 7.403h-.004a9.87 9.87 0 01-5.031-1.378l-.361-.214-3.741.982.998-3.648-.235-.374a9.86 9.86 0 01-1.51-5.26c.001-5.45 4.436-9.884 9.888-9.884 2.64 0 5.122 1.03 6.988 2.898a9.825 9.825 0 012.893 6.994c-.003 5.45-4.437 9.884-9.885 9.884m8.413-18.297A11.815 11.815 0 0012.05 0C5.495 0 .16 5.335.157 11.892c0 2.096.547 4.142 1.588 5.945L.057 24l6.305-1.654a11.882 11.882 0 005.683 1.448h.005c6.554 0 11.89-5.335 11.893-11.893a11.821 11.821 0 00-3.48-8.413Z"/></svg></span>
+          WhatsApp
+        </button>
+      </li>
+      <li>
+        <button class="share-target" type="button" data-target="discord">
+          <span class="share-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20.317 4.3698a19.7913 19.7913 0 00-4.8851-1.5152.0741.0741 0 00-.0785.0371c-.211.3753-.4447.8648-.6083 1.2495-1.8447-.2762-3.68-.2762-5.4868 0-.1636-.3933-.4058-.8742-.6177-1.2495a.077.077 0 00-.0785-.037 19.7363 19.7363 0 00-4.8852 1.515.0699.0699 0 00-.0321.0277C.5334 9.0458-.319 13.5799.0992 18.0578a.0824.0824 0 00.0312.0561c2.0528 1.5076 4.0413 2.4228 5.9929 3.0294a.0777.0777 0 00.0842-.0276c.4616-.6304.8731-1.2952 1.226-1.9942a.076.076 0 00-.0416-.1057c-.6528-.2476-1.2743-.5495-1.8722-.8923a.077.077 0 01-.0076-.1277c.1258-.0943.2517-.1923.3718-.2914a.0743.0743 0 01.0776-.0105c3.9278 1.7933 8.18 1.7933 12.0614 0a.0739.0739 0 01.0785.0095c.1202.099.246.1981.3728.2924a.077.077 0 01-.0066.1276 12.2986 12.2986 0 01-1.873.8914.0766.0766 0 00-.0407.1067c.3604.698.7719 1.3628 1.225 1.9932a.076.076 0 00.0842.0286c1.961-.6067 3.9495-1.5219 6.0023-3.0294a.077.077 0 00.0313-.0552c.5004-5.177-.8382-9.6739-3.5485-13.6604a.061.061 0 00-.0312-.0286zM8.02 15.3312c-1.1825 0-2.1569-1.0857-2.1569-2.419 0-1.3332.9555-2.4189 2.157-2.4189 1.2108 0 2.1757 1.0952 2.1568 2.419 0 1.3332-.9555 2.4189-2.1569 2.4189zm7.9748 0c-1.1825 0-2.1569-1.0857-2.1569-2.419 0-1.3332.9554-2.4189 2.1569-2.4189 1.2108 0 2.1757 1.0952 2.1568 2.419 0 1.3332-.946 2.4189-2.1568 2.4189Z"/></svg></span>
+          Discord
+        </button>
+      </li>
+      <li>
+        <button class="share-target" type="button" data-target="instagram">
+          <span class="share-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7.0301.084c-1.2768.0602-2.1487.264-2.911.5634-.7888.3075-1.4575.72-2.1228 1.3877-.6652.6677-1.075 1.3368-1.3802 2.127-.2954.7638-.4956 1.6365-.552 2.914-.0564 1.2775-.0689 1.6882-.0626 4.947.0062 3.2586.0206 3.6671.0825 4.9473.061 1.2765.264 2.1482.5635 2.9107.308.7889.72 1.4573 1.388 2.1228.6679.6655 1.3365 1.0743 2.1285 1.38.7632.295 1.6361.4961 2.9134.552 1.2773.056 1.6884.069 4.9462.0627 3.2578-.0062 3.668-.0207 4.9478-.0814 1.28-.0607 2.147-.2652 2.9098-.5633.7889-.3086 1.4578-.72 2.1228-1.3881.665-.6682 1.0745-1.3378 1.3795-2.1284.2957-.7632.4966-1.636.552-2.9124.056-1.2809.0692-1.6898.063-4.948-.0063-3.2583-.021-3.6668-.0817-4.9465-.0607-1.2797-.264-2.1487-.5633-2.9117-.3084-.7889-.72-1.4568-1.3876-2.1228C21.2982 1.33 20.628.9208 19.8378.6165 19.074.321 18.2017.1197 16.9244.0645 15.6471.0093 15.236-.005 11.977.0014 8.718.0076 8.31.0215 7.0301.0839m.1402 21.6932c-1.17-.0509-1.8053-.2453-2.2287-.408-.5606-.216-.96-.4771-1.3819-.895-.422-.4178-.6811-.8186-.9-1.378-.1644-.4234-.3624-1.058-.4171-2.228-.0595-1.2645-.072-1.6442-.079-4.848-.007-3.2037.0053-3.583.0607-4.848.05-1.169.2456-1.805.408-2.2282.216-.5613.4762-.96.895-1.3816.4188-.4217.8184-.6814 1.3783-.9003.423-.1651 1.0575-.3614 2.227-.4171 1.2655-.06 1.6447-.072 4.848-.079 3.2033-.007 3.5835.005 4.8495.0608 1.169.0508 1.8053.2445 2.228.408.5608.216.96.4754 1.3816.895.4217.4194.6816.8176.9005 1.3787.1653.4217.3617 1.056.4169 2.2263.0602 1.2655.0739 1.645.0796 4.848.0058 3.203-.0055 3.5834-.061 4.848-.051 1.17-.245 1.8055-.408 2.2294-.216.5604-.4763.96-.8954 1.3814-.419.4215-.8181.6811-1.3783.9-.4224.1649-1.0577.3617-2.2262.4174-1.2656.0595-1.6448.072-4.8493.079-3.2045.007-3.5825-.006-4.848-.0608M16.953 5.5864A1.44 1.44 0 1 0 18.39 4.144a1.44 1.44 0 0 0-1.437 1.4424M5.8385 12.012c.0067 3.4032 2.7706 6.1557 6.173 6.1493 3.4026-.0065 6.157-2.7701 6.1506-6.1733-.0065-3.4032-2.771-6.1565-6.174-6.1498-3.403.0067-6.156 2.771-6.1496 6.1738M8 12.0077a4 4 0 1 1 4.008 3.9921A3.9996 3.9996 0 0 1 8 12.0077"/></svg></span>
+          Instagram
+        </button>
+      </li>
+      <li>
+        <button class="share-target" type="button" data-target="native">
+          <span class="share-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="18" cy="5" r="2.6"/><circle cx="6" cy="12" r="2.6"/><circle cx="18" cy="19" r="2.6"/><path d="M8.3 10.7l7.4-4.4M8.3 13.3l7.4 4.4"/></svg></span>
+          <span id="share-native-label">More</span>
+        </button>
+      </li>
+    </ul>
+
+    <p class="share-note" id="share-note" role="status" aria-live="polite"></p>
+  </div>
+</dialog>
+
+<dialog id="stats-sheet" class="share-sheet" aria-labelledby="record-title">
+  <div class="share-panel">
+    <div class="share-head">
+      <h2 class="share-title" id="record-title">Your record</h2>
+      <button id="stats-close" class="share-close" type="button" aria-label="Close record">
+        <svg viewBox="0 0 20 20" aria-hidden="true"><path d="M5 5l10 10M15 5L5 15"/></svg>
+      </button>
+    </div>
+    <p class="share-copy">Finished games, give-ups included</p>
+    <dl id="stats" class="stats"></dl>
+  </div>
+</dialog>
+
+<dialog id="giveup-ask" class="share-sheet ask" aria-labelledby="giveup-title" aria-describedby="giveup-text">
+  <div class="share-panel">
+    <h2 class="share-title" id="giveup-title">Give up already?</h2>
+    <p class="ask-text" id="giveup-text"></p>
+    <div class="ask-heat" aria-hidden="true"><i></i></div>
+    <p class="ask-fine">Giving up reveals the word and ends this round.</p>
+    <div class="ask-actions">
+      <button id="giveup-yes" class="button button-quiet" type="button">Give up</button>
+      <button id="giveup-no" class="button ask-keep" type="button" autofocus>Keep guessing</button>
+    </div>
+  </div>
+</dialog>
+
+<dialog id="hint-ask" class="share-sheet ask" aria-labelledby="hint-title" aria-describedby="hint-text">
+  <div class="share-panel">
+    <h2 class="share-title" id="hint-title">Want a peek?</h2>
+    <p class="ask-text" id="hint-text"></p>
+    <div class="peek" aria-live="polite">
+      <div class="peek-card">
+        <span class="peek-face" aria-hidden="true">?</span>
+        <span class="peek-face peek-back" id="hint-word"></span>
+      </div>
+    </div>
+    <div class="ask-actions">
+      <button id="hint-yes" class="button button-quiet" type="button">Reveal hint</button>
+      <button id="hint-no" class="button ask-try" type="button" autofocus>I’ll try first</button>
+    </div>
+  </div>
+</dialog>
+
+<div id="toast" class="toast" role="status" aria-live="polite" hidden></div>
+</body>
+</html>
