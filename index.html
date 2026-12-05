@@ -46,17 +46,33 @@
         <svg class="how-to-mark" viewBox="0 0 16 16" aria-hidden="true"><path d="M3 8h10M8 3v10"/></svg>
       </summary>
       <div class="how-to-body">
-        <ol class="how-to-list">
-          <li><strong>Guess the secret word.</strong> Type any word from the list and press Enter. There is no guess limit.</li>
-          <li><strong>Read the rank.</strong> #1 is the closest word in meaning to the secret. The smaller the rank, the closer your guess.</li>
-          <li><strong>Follow the heat.</strong> Warmer means your latest guess moved closer than the one before it. Cooler means it moved farther.</li>
-          <li><strong>Stuck?</strong> Hint logs a word about twice as close as your best guess so far.</li>
-        </ol>
+        <h2 class="how-mode">Daily word</h2>
+        <ul class="how-to-list">
+          <li>Find the secret word. Type any word and press Enter. You can guess as many times as you like.</li>
+          <li>You get a rank. #1 is the word closest in meaning, so smaller is better.</li>
+          <li>Hint gives you a word about twice as close as your best one.</li>
+          <li>Everyone gets the same word each day. Press New word if you want another.</li>
+        </ul>
         <ul class="how-to-zones" aria-label="Heat zones by rank">
           <li data-zone="very-hot"><i aria-hidden="true"></i>Very hot: top 100</li>
           <li data-zone="hot"><i aria-hidden="true"></i>Hot: #101–1,000</li>
           <li data-zone="warm"><i aria-hidden="true"></i>Warm: #1,001–10,000</li>
           <li data-zone="cold"><i aria-hidden="true"></i>Cold: above #10,000</li>
+        </ul>
+        <h2 class="how-mode">Bridge</h2>
+        <ul class="how-to-list">
+          <li>Get from the first word to the second, one small step at a time.</li>
+          <li>Each word you add must be among the 300 closest to the one before it.</li>
+          <li>You’re done when your last word is that close to the target.</li>
+        </ul>
+        <h2 class="how-mode">Reverse</h2>
+        <ul class="how-to-list">
+          <li>This time you can see the word. Name 5 words that are close to it.</li>
+          <li>Closer words score more, up to 100 each. Past rank 1,000 you get nothing.</li>
+        </ul>
+        <h2 class="how-mode">Friend’s challenge</h2>
+        <ul class="how-to-list">
+          <li>Choose Classic, Bridge or Reverse style, pick your own words, and send the link.</li>
         </ul>
       </div>
     </details>
@@ -99,17 +115,54 @@
 
   <div id="game" hidden tabindex="-1">
     <section class="mode-bar" aria-label="Game mode">
-      <p class="mode-name"><span class="mode-dot" aria-hidden="true"></span><span id="mode"></span></p>
-      <div class="mode-switch" role="group" aria-label="Choose game mode">
-        <button id="daily" type="button" aria-pressed="false" aria-label="Daily word"><span class="seg-full" aria-hidden="true">Daily word</span><span class="seg-short" aria-hidden="true">Daily</span></button>
-        <button id="random" type="button" aria-pressed="false" aria-label="Random word"><span class="seg-full" aria-hidden="true">Random word</span><span class="seg-short" aria-hidden="true">Random</span></button>
-        <button id="challenge" type="button" aria-pressed="false" aria-label="Friend’s challenge"><span class="seg-full" aria-hidden="true">Friend’s challenge</span><span class="seg-short" aria-hidden="true">Challenge</span></button>
+      <button id="mode-toggle" class="mode-toggle" type="button" aria-expanded="false" aria-controls="mode-menu">
+        <span class="sr-only">Game mode:</span>
+        <span class="mode-dot" aria-hidden="true"></span><span id="mode">Daily word</span>
+        <svg viewBox="0 0 20 20" aria-hidden="true"><path d="M5 7.5l5 5 5-5"/></svg>
+      </button>
+      <div id="mode-menu" class="mode-switch" role="group" aria-label="Choose game mode" hidden>
+          <button id="daily" type="button" aria-pressed="false"><strong>Daily word</strong><span>Today’s secret word, or a new one any time</span></button>
+          <button id="bridge" type="button" aria-pressed="false"><strong>Bridge</strong><span>Get from one word to another in close steps</span></button>
+          <button id="reverse" type="button" aria-pressed="false"><strong>Reverse</strong><span>See the word, name its five closest</span></button>
+          <button id="challenge" type="button" aria-pressed="false"><strong>Friend’s challenge</strong><span>Make your own puzzle in any mode</span></button>
       </div>
     </section>
 
     <div id="challenge-strip" class="challenge-strip" hidden>
       <p><span class="strip-tag">Challenge</span><span>You’re playing a friend’s secret word. Progress is saved to this link.</span></p>
       <button id="new-challenge" class="text-button" type="button">Create your own challenge</button>
+    </div>
+
+    <div id="extra-view" hidden>
+    <section class="play" aria-label="Play">
+      <article class="reading" data-zone="none">
+        <div class="reading-top"><p class="reading-label" id="x-label"></p></div>
+        <div class="reading-result">
+          <p class="reading-word" id="x-word"></p>
+          <p class="reading-meta" id="x-meta"></p>
+        </div>
+      </article>
+      <form id="x-form" class="guess-form" novalidate>
+        <label class="sr-only" for="x-input">Your word</label>
+        <div class="field-group">
+          <input id="x-input" type="text" autocomplete="off" autocapitalize="none" spellcheck="false" enterkeyhint="go">
+          <button id="x-go" class="button button-primary" type="submit">Add</button>
+        </div>
+      </form>
+      <p id="x-status" class="status" role="status" aria-live="polite"></p>
+      <div class="actions"><button id="x-hint" class="button button-quiet" type="button">Hint</button><button id="x-undo" class="button button-quiet" type="button">Undo</button><button id="x-giveup" class="button button-quiet" type="button">Give up</button></div>
+      <div class="actions"><button id="x-new" class="button button-quiet" type="button"></button><button id="x-copy" class="button button-quiet" type="button">Copy result</button><button id="x-share" class="button button-quiet" type="button">Share</button></div>
+      <button id="x-daily" class="text-button back-today" type="button">Back to today’s puzzle</button>
+    </section>
+    <section id="x-reveal" class="reveal" data-result="gaveup" hidden>
+      <h3 class="closest-title">20 closest words</h3>
+      <ol id="x-top" class="closest"></ol>
+    </section>
+    <section class="ledger">
+      <div class="section-head"><h2>Your words</h2><span id="x-count" class="count"></span></div>
+      <p id="x-empty" class="empty-note">Your words will appear here.</p>
+      <ol id="x-list" class="history"></ol>
+    </section>
     </div>
 
     <div id="play-view">
@@ -156,16 +209,9 @@
         </div>
       </form>
       <p id="status" class="status" role="status" aria-live="polite" data-tone="info">Loading words…</p>
-    <div class="controls">
-      <div class="controls-group">
-        <button id="hint" class="button button-quiet" type="button" disabled>Hint</button>
-        <button id="giveup" class="button button-quiet" type="button" disabled>Give up</button>
-      </div>
-      <div class="controls-group">
-        <button id="copy-result" class="button button-quiet" type="button" disabled>Copy result</button>
-        <button id="share" class="button button-quiet" type="button" disabled>Share</button>
-      </div>
-    </div>
+      <div class="actions"><button id="hint" class="button button-quiet" type="button" disabled>Hint</button><button id="giveup" class="button button-quiet" type="button" disabled>Give up</button></div>
+      <div class="actions"><button id="random" class="button button-quiet" type="button">New word</button><button id="copy-result" class="button button-quiet" type="button" disabled>Copy result</button><button id="share" class="button button-quiet" type="button" disabled>Share</button></div>
+      <button id="today-word" class="text-button back-today" type="button" hidden>Back to today’s word</button>
     </section>
 
     <section id="reveal" class="reveal" data-result="gaveup" hidden aria-labelledby="reveal-outcome">
@@ -201,18 +247,32 @@
     <section id="challenge-view" class="lobby" aria-labelledby="lobby-title" hidden>
       <header class="lobby-head">
         <p class="kicker">Friend’s challenge</p>
-        <h2 id="lobby-title">Send a word. See if they can find it.</h2>
-        <p class="lobby-copy">Pick any word as your secret, copy the link, and send it over. Whoever opens it plays your word instead of today’s.</p>
+        <h2 id="lobby-title">Pick a game. Set it up. Send it.</h2>
+        <p class="lobby-copy">Choose the game, the words and the rules, then send the link. Whoever opens it plays your puzzle.</p>
       </header>
       <div class="lobby-options">
         <form id="make" class="lobby-form" novalidate>
           <p class="form-index"><span>01</span> Create</p>
           <h3 class="lobby-form-title">Create a challenge</h3>
-          <label class="field-label" for="secret">Secret word</label>
-          <div class="field-group field-group-sm">
-            <input id="secret" name="secret" type="text" placeholder="Your secret word" autocomplete="off" autocapitalize="none" spellcheck="false" enterkeyhint="done" aria-describedby="make-note">
-            <button class="button button-primary" type="submit">Copy link</button>
+          <label class="field-label" for="make-mode">Game</label>
+          <select id="make-mode" class="pick">
+            <option value="classic">Classic: find my secret word</option>
+            <option value="bridge">Bridge: connect my two words</option>
+            <option value="reverse">Reverse: name words close to mine</option>
+          </select>
+          <label class="field-label" id="secret-label" for="secret">Secret word</label>
+          <input class="pick" id="secret" name="secret" type="text" placeholder="Type the word" autocomplete="off" autocapitalize="none" spellcheck="false" enterkeyhint="done" aria-describedby="make-note">
+          <div id="bridge-extra" hidden>
+            <label class="field-label" for="target">Target word</label>
+            <input id="target" class="pick" type="text" autocomplete="off" autocapitalize="none" spellcheck="false">
+            <label class="field-label" for="strict">Each step must be in the closest</label>
+            <select id="strict" class="pick"><option value="1000">1,000 (easy)</option><option value="300" selected>300 (normal)</option><option value="100">100 (hard)</option></select>
           </div>
+          <div id="reverse-extra" hidden>
+            <label class="field-label" for="picks">Words to name</label>
+            <select id="picks" class="pick"><option>3</option><option selected>5</option><option>10</option></select>
+          </div>
+          <button class="button button-primary make-go" type="submit">Copy link</button>
           <div id="make-fallback" class="link-fallback" hidden>
             <label class="field-label" for="make-link">Your challenge link</label>
             <input id="make-link" type="text" readonly>
@@ -352,5 +412,6 @@
 
 <div id="toast" class="toast" role="status" aria-live="polite" hidden></div>
 <script src="game.js"></script>
+<script src="modes.js"></script>
 </body>
 </html>
