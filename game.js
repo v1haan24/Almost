@@ -77,10 +77,12 @@ function start() {
     kind = practice ? 'random' : 'challenge';
   } else {
     if (code) note = 'That challenge link is broken, so here is today’s word. ';
-    const now = new Date();
-    const day = Math.floor(Date.UTC(now.getFullYear(), now.getMonth(), now.getDate()) / 86400000);
+    const asked = Number(/^#d=(\d+)$/.exec(location.hash)?.[1]);
+    const past = asked >= 20454 && asked < today();   // a day picked in the calendar
+    const day = past ? asked : today();
+    const date = new Date(day * 86400000);
     word = secrets[day % secrets.length];
-    mode = 'Daily word, ' + now.toLocaleDateString();
+    mode = (past ? 'Word of ' : 'Daily word, ') + date.getUTCDate() + ' ' + 'Jan Feb Mar Apr May Jun Jul Aug Sep Oct Nov Dec'.split(' ')[date.getUTCMonth()];
     key = 'wc:daily:' + day;
   }
   secret = index.get(word);
@@ -164,7 +166,7 @@ function showStats() {
   }));
 }
 
-const isDaily = () => key.startsWith('wc:daily:');
+const isDaily = () => key.startsWith('wc:daily:') && !location.hash.startsWith('#d=');
 const hintCount = () => state.guesses.filter(w => state.hints?.includes(w)).length;
 const hintNote = () => hintCount() ? ` · ${plural(hintCount(), 'hint', 'hints')}` : '';
 
@@ -721,7 +723,7 @@ for (const name of ['giveup', 'hint']) {
 const RESULT_ROW = 5;
 
 function shareUrl() {
-  return pageUrl() + (kind === 'daily' ? '' : location.hash);
+  return pageUrl() + (kind === 'daily' && !location.hash.startsWith('#d=') ? '' : location.hash);
 }
 
 function resultLabel() {
