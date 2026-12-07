@@ -310,13 +310,13 @@
     return puzzle.type === 'bridge' ? puzzle.state.hints.at(-1) : puzzle.state.shown.at(-1);
   }
 
-  const link = (type, parts) => `${pageUrl()}#${type}~${parts.join('~')}`;
+  const link = (type, parts) => `${ALMOST_DISCORD.pageUrl()}#${type}~${parts.join('~')}`;
 
   // The share sheet and Copy result use these, so they work in every mode.
   const mainParts = resultParts, mainUrl = shareUrl, mainShare = openShare;
   shareUrl = () => !puzzle ? mainUrl()
     : puzzle.custom ? link(puzzle.type, puzzle.custom)
-      : `${pageUrl()}#${puzzle.type}=${puzzle.seed}`;
+      : `${ALMOST_DISCORD.pageUrl()}#${puzzle.type}=${puzzle.seed}`;
   resultParts = () => {
     if (!puzzle) return mainParts();
     const { type, state } = puzzle, bridge = type === 'bridge';

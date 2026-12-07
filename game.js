@@ -1,5 +1,4 @@
 const $ = id => document.getElementById(id);
-const pageUrl = () => location.origin + location.pathname;
 let words, dim, vec, index, secrets, secret, scores, sorted, key, mode, state, order;
 let kind = 'daily';
 let view = 'game';
@@ -723,7 +722,7 @@ for (const name of ['giveup', 'hint']) {
 const RESULT_ROW = 5;
 
 function shareUrl() {
-  return pageUrl() + (kind === 'daily' && !location.hash.startsWith('#d=') ? '' : location.hash);
+  return ALMOST_DISCORD.pageUrl() + (kind === 'daily' && !location.hash.startsWith('#d=') ? '' : location.hash);
 }
 
 function resultLabel() {
@@ -840,6 +839,14 @@ $('share-copy-link').onclick = async () => {
 async function shareTo(target) {
   const text = resultText();
   $('share-manual').hidden = true;
+  if (target === 'whatsapp' && ALMOST_DISCORD.active) {
+    const opened = await ALMOST_DISCORD.openLink('https://wa.me/?text=' + encodeURIComponent(text));
+    return shareNote(opened ? 'Opening WhatsApp. Choose a chat and send.' : 'WhatsApp wasn’t opened.', opened ? 'ok' : 'error');
+  }
+  if (target === 'discord' && ALMOST_DISCORD.active) {
+    const sent = await ALMOST_DISCORD.share(text.replace(shareUrl(), '').trim(), location.hash);
+    if (sent !== null) return shareNote(sent ? 'Shared on Discord.' : 'Nothing was shared.', sent ? 'ok' : 'error');
+  }
   if (target === 'whatsapp') {
     const tab = window.open('https://wa.me/?text=' + encodeURIComponent(text), '_blank');
     if (tab) { tab.opener = null; return shareNote('Opening WhatsApp. Choose a chat and send.'); }
@@ -881,7 +888,7 @@ $('make').onsubmit = async e => {
     fallback.hidden = true;
     return;
   }
-  const link = pageUrl() + '#c=' + encode(word);
+  const link = ALMOST_DISCORD.pageUrl() + '#c=' + encode(word);
   input.value = '';
   input.classList.remove('is-invalid');
   input.removeAttribute('aria-invalid');
