@@ -35,13 +35,15 @@
   sheet.append(panel);
   document.body.append(sheet);
 
-  const shownDay = () => Number(/#d=(\d+)/.exec(location.hash)?.[1]) || today();
+  const type = () => /^#(bridge|reverse)/.exec(location.hash)?.[1];
+  const shownDay = () => Number(/(?:#d=|@)(\d+)/.exec(location.hash)?.[1]) || today();
 
-  function status(day) {
+  function status(day, game) {
     try {
-      const s = JSON.parse(localStorage.getItem(`wc:daily:${day}`));
-      if (!s.over) return s.guesses.length ? 'open' : '';
-      const won = s.guesses.at(-1) === secrets[day % secrets.length];
+      const s = JSON.parse(localStorage.getItem(`wc:${game || 'daily'}:${day}`));
+      const list = game ? s.list : s.guesses;
+      if (!s.over) return list.length ? 'open' : '';
+      const won = game ? !s.gaveUp : list.at(-1) === secrets[day % secrets.length];
       return won ? 'won' : 'lost';
     } catch { return ''; }
   }
@@ -57,14 +59,15 @@
     for (let n = 0; n < (month.getUTCDay() + 6) % 7; n++) grid.append(make('span'));
     for (let d = 1; d <= days; d++) {
       const day = start + d - 1;
-      const state = status(day);
+      const state = status(day, type());
       const b = button(`cal-day ${state}`, d, `${d} ${MONTHS[m]}${state ? ', ' + state : ''}`);
       b.disabled = day > now || day < FIRST;
       if (day === now) b.classList.add('is-today');
       if (day === shownDay()) b.setAttribute('aria-current', 'date');
       b.onclick = () => {
         sheet.close();
-        location.hash = day === now ? '' : `d=${day}`;
+        const game = type();
+        location.hash = day === now ? game || '' : game ? `${game}@${day}` : `d=${day}`;
       };
       grid.append(b);
     }

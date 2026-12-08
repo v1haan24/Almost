@@ -240,7 +240,7 @@
     $('x-share').disabled = $('x-copy').disabled = !state.list.length && !state.over;
     $('x-hint').disabled = state.over;
     $('x-new').textContent = bridge ? 'New pair' : 'New word';
-    $('x-daily').hidden = daily;
+    $('x-daily').hidden = daily && puzzle.seed === today();
 
     $('x-reveal').hidden = !(state.over && !bridge);
     if (state.over && !bridge) {
@@ -252,7 +252,7 @@
         return li;
       }));
     }
-    $('mode').textContent = `${puzzle.custom ? 'Friend’s' : daily ? 'Daily' : 'Random'} ${bridge ? 'bridge' : 'reverse'}`;
+    $('mode').textContent = `${puzzle.custom ? 'Friend’s' : !daily ? 'Random' : puzzle.seed === today() ? 'Daily' : new Date(puzzle.seed * 86400000).toLocaleDateString('en-GB', { day: 'numeric', month: 'short', timeZone: 'UTC' })} ${bridge ? 'bridge' : 'reverse'}`;
   }
 
   function submit(e) {
@@ -345,7 +345,7 @@
 
   // Show the mode named in the URL (#bridge, #reverse, or with =number), else hide it.
   function route() {
-    const m = /^#(bridge|reverse)(?:=(\d+)|~([\w~-]+))?$/.exec(location.hash);
+    const m = /^#(bridge|reverse)(?:=(\d+)|~([\w~-]+)|@(\d+))?$/.exec(location.hash);
     $('extra-view').hidden = !m;
     for (const t of ['bridge', 'reverse']) $(t).setAttribute('aria-pressed', String(m?.[1] === t));
     if (!m) { puzzle = null; return; }
@@ -353,7 +353,7 @@
     $('play-view').hidden = $('challenge-view').hidden = $('challenge-strip').hidden = true;
     const custom = m[3]?.split('~');
     const daily = !m[2] && !custom;
-    puzzle = build(m[1], daily ? today() : Number(m[2] || 1), daily, custom);
+    puzzle = build(m[1], daily ? Number(m[4]) || today() : Number(m[2] || 1), daily, custom);
     if (!puzzle) { location.hash = `${m[1]}=${newSeed()}`; return; }
     $('x-input').value = '';
     $('x-input').classList.remove('is-invalid');
@@ -365,7 +365,7 @@
   start = () => {
     mainStart();
     route();
-    $('today-word').hidden = !location.hash.startsWith('#r=');
+    $('today-word').hidden = !/^#[rd]=/.test(location.hash);
   };
   $('today-word').onclick = () => $('daily').click();
 
