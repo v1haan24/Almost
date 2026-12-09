@@ -1,113 +1,80 @@
 # ALMOST
 
-**Every word brings you closer.**
+A word game about meaning. `sea` is close to `ocean`. `chair` is not.
 
-ALMOST is a word guessing game that runs fully in your browser. There is a secret word. You guess, and the game tells you how close your guess is **in meaning**, not in spelling. If the secret is `ocean`, then `sea` is very close and `chair` is far.
+**Play it: https://v1haan24.github.io/Almost/**
+<br>
+It runs completely in your browser. No server, no account.
 
-No backend, no database, no sign-up. Inspired by Semantle and Contexto.
+## Modes
 
-## How to play
+**Daily word.** Find the secret word. Every guess gets a rank, and #1 is the closest. Everyone gets the same word each day, and you can start a new random one whenever you like.
 
-1. Type any word and press Enter. There is no guess limit.
-2. You get a **rank**. #1 is the closest word to the secret. Smaller is better.
-3. Follow the heat until you find the word.
+**Bridge.** Get from one word to another. Each step has to be among the 300 closest words to the step before.
 
-| Zone | Rank |
-| ---- | ---- |
-| 🟥 Very hot | 1 to 100 |
-| 🟧 Hot | 101 to 1,000 |
-| 🟨 Warm | 1,001 to 10,000 |
-| 🟦 Cold | above 10,000 |
+**Reverse.** You see the word and name 5 words close to it. The closer they are, the more you score.
 
-## Features
+**Friend’s challenge.** Set your own words for any of the three games above and send the link.
 
-* **Daily word:** the same for everyone on the same date
-* **Random word:** play as much as you like
-* **Friend's challenge:** pick a secret word and send the link
-* **Hints**, counted separately from your guesses
-* **Guess map:** closer to the centre means closer in meaning (the direction is only a rough guide)
-* **Stats and streaks** for the daily word
-* **Share your result**, plus light and dark themes
+Every mode has hints and result sharing. The daily word also keeps your stats and streak. It works as a Discord Activity too.
 
-## How fastText is used
+## How it knows what words mean
 
-### What is fastText?
+It uses word vectors from [fastText](https://fasttext.cc/docs/en/english-vectors), made by Facebook’s AI research team.
 
-fastText is a library from Facebook AI Research. One thing it does is turn words into lists of numbers, called **vectors**.
+A vector is just a list of numbers for a word. These numbers were learned by reading billions of words of text. Words that show up around the same kind of words get similar numbers, so `doctor` ends up near `nurse` and far from `banana`.
 
-It learns these by reading a huge amount of text. Words that show up around similar words end up with similar numbers. So `doctor` and `nurse` get similar lists, while `doctor` and `banana` do not.
+I didn’t train anything. I took the ready-made file (1 million words, 300 numbers each) and made it small enough for a browser:
 
-### What we did
+1. Kept lowercase words with 3 or more letters, and dropped very common ones like `the`.
+2. Took the first 100,000. The file lists common words first.
+3. Cut 300 numbers down to 100 using PCA, which keeps the biggest differences between words.
+4. Stored each number in one byte. That comes to about 10 MB.
 
-We did **not** train a model. We use the ready-made English vectors `wiki-news-300d-1M`: 1 million words, 300 numbers each, learned from 16 billion words of Wikipedia, web and news text.
+When you play, your browser compares the numbers of one word with all the others and sorts them. Your rank is your word’s place in that list. The fastText library itself never runs in the game.
 
-That is far too big for a browser, so a Python script shrinks it once, before the game is published:
-
-1. **Clean:** keep only lowercase words of 3 or more letters and drop very common ones like `the` and `and`.
-2. **Trim:** keep the first 100,000 words. The file lists common words first.
-3. **Shrink:** cut 300 numbers per word down to 100, keeping as much of the differences between words as possible (a method called PCA).
-4. **Pack:** store each number in 1 byte. The result is about 10 MB.
-
-### What happens in the browser
-
-1. The game downloads the words and their vectors.
-2. For the secret word, it compares its vector with all 100,000 others (multiply number by number, then add up).
-3. It sorts the scores. Your guess's position in that list is its rank.
-
-The fastText library itself never runs in the browser. It is only number comparison in plain JavaScript.
-
-## Tech
-
-HTML, CSS and JavaScript. No framework and no build step. Python and NumPy are needed only to create the data.
-
-## Run locally
+## Run it on your machine
 
 ```bash
-git clone <your-repo-url>
-cd almost
+git clone https://github.com/v1haan24/Almost.git
+cd Almost
 python -m http.server 8000
 ```
 
-Open http://localhost:8000. Opening `index.html` directly will not work, because the browser blocks file loading that way.
+Then open http://localhost:8000. Double-clicking `index.html` won’t work, because the browser blocks file loading that way.
 
-## Deploy
+## Files
 
-It is a static site. On GitHub: **Settings → Pages → Deploy from a branch → main / root**.
+| Path | What it does |
+| ---- | ------------ |
+| `index.html`, `style.css` | the page and its look |
+| `game.js` | the daily word, challenges, stats and sharing |
+| `modes.js` | Bridge, Reverse and the menus |
+| `assets/data/` | words, vectors and possible answers |
+| `assets/discord/` | Discord Activity support |
+| `scripts/make_data.py` | rebuilds `assets/data/` |
 
-## Limitations
+## Rebuilding the data
 
-* Only words in the list are accepted.
-* The answer can be found using browser developer tools.
-* Opposites (like `hot` and `cold`) can rank close, because they appear in similar sentences.
-* Vectors can carry biases from the text they were learned from.
-
-## Setup and data generation
-
-You need this **only if you want to rebuild the data**. The ready files are already in `assets/data/`.
+You only need this if you want to change the word list. The ready files are already in the repo.
 
 ```bash
 pip install numpy
 python scripts/make_data.py
 ```
 
-The script:
+It downloads the fastText file (a few hundred MB, only once) and writes the new data.
 
-1. Downloads the fastText file (several hundred MB, only the first time)
-2. Cleans, trims and shrinks the vectors
-3. Writes everything into `assets/data/`
+To change the possible answers, edit `assets/data/secrets.json`. Add new words only at the end, because the order decides which word comes up each day.
 
-| File | What is inside |
-| ---- | -------------- |
-| `words.json` | the 100,000 accepted words |
-| `vectors.bin` | 100 numbers for each word |
-| `secrets.json` | 500 possible answers |
+## Things to know
 
-### Changing things
-
-* **Secret words:** edit `assets/data/secrets.json`. Add new words only at the end, because the order decides the daily word. The script never overwrites this file if it exists.
-* **Smaller download:** lower `MAX_WORDS` or `DIM` in the script and run it again. Fewer words means fewer accepted guesses; smaller `DIM` means weaker ranking.
+* Only words from the list are accepted.
+* Opposites like `hot` and `cold` can rank close, since people use them in similar sentences.
+* The answers sit in the browser, so someone determined can find them.
 
 ## Credits
 
-* Word vectors: [fastText English vectors](https://fasttext.cc/docs/en/english-vectors) (Mikolov et al., 2018), CC BY-SA 3.0
-* Fonts: Bricolage Grotesque and Hanken Grotesk, SIL Open Font License 1.1 (licenses in `assets/fonts/`
+* Word vectors: fastText (Mikolov et al., 2018), CC BY-SA 3.0
+* Fonts: Bricolage Grotesque and Hanken Grotesk, SIL Open Font License
+* Discord Embedded App SDK, license in `assets/discord/`
